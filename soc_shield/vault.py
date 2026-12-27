@@ -90,7 +90,8 @@ def _build_aad(case_id: str, format_version: str = VAULT_FORMAT) -> bytes:
 
 def _restrict_permissions(path: Path) -> None:
     try:
-        os.chmod(path, 0o600)
+        mode = 0o700 if path.is_dir() else 0o600
+        os.chmod(path, mode)
     except OSError:
         pass
 
