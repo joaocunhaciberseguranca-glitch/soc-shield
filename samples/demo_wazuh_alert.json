@@ -1,0 +1,58 @@
+{
+  "hits": {
+    "hits": [
+      {
+        "_source": {
+          "@timestamp": "2026-12-26T23:45:00.000+0000",
+          "rule": {
+            "id": "5712",
+            "level": 12,
+            "description": "SSHD brute force trying to get access to the system",
+            "groups": ["syslog", "sshd", "authentication_failures"],
+            "mitre": {
+              "id": ["T1110"],
+              "tactic": ["Credential Access"]
+            }
+          },
+          "agent": {
+            "id": "007",
+            "name": "SRV-DEMO-APP01"
+          },
+          "data": {
+            "srcip": "198.51.100.42",
+            "dstip": "10.10.20.30",
+            "srcuser": "joao.demo",
+            "password": "FakePasswordForDemoOnly123!",
+            "api_key": "FakeApiKeyDemo000111222"
+          },
+          "full_log": "Failed password for joao.demo from 198.51.100.42 port 55211 ssh2; url=https://portal.demo-inst.pt/login?token=demo_tok_999 email=joao.demo@demo-inst.pt nif=212345672"
+        }
+      },
+      {
+        "_source": {
+          "@timestamp": "2026-12-26T23:46:12.000+0000",
+          "rule": {
+            "id": "99001",
+            "level": 13,
+            "description": "Suspicious PowerShell encoded command execution",
+            "groups": ["windows", "powershell"],
+            "mitre": {
+              "id": ["T1059.001"],
+              "tactic": ["Execution"]
+            }
+          },
+          "agent": {
+            "id": "007",
+            "name": "SRV-DEMO-APP01"
+          },
+          "data": {
+            "srcip": "10.10.20.30",
+            "dstip": "8.8.4.4",
+            "srcuser": "joao.demo"
+          },
+          "full_log": "powershell.exe -EncodedCommand ZGVtbw== contacting http://updates.demo-inst.pt/agent"
+        }
+      }
+    ]
+  }
+}

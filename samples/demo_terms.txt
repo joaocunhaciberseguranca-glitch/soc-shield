@@ -1,0 +1,4 @@
+# Termos sinteticos de exemplo para teste da CLI
+Projeto-Demo-Essencial
+SRV-DEMO-APP01
+demo-inst.pt

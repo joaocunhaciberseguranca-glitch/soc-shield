@@ -1,0 +1,37 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+
+# SOC / Institutional sensitive data (NEVER commit!)
+layers_*.json
+*attack_navigator*.json
+custom_terms.txt
+deploy/local_rules_priority.xml
+deploy/backlog_prioridades.md
+samples/demo_sanitized.json
+samples/demo_rehydrated.json
+*.vault
+*.enc
+audit.jsonl
+.soc-shield/
+triage_queue/
+*.log
+
+# Environment & secrets
+.env
+.env.*
+*.pem
+*.key
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

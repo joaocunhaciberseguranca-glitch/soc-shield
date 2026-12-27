@@ -1,0 +1,26 @@
+[Unit]
+Description=SOC-Shield Wazuh/OpenSearch On-Prem Triage Sync (15 min)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=socshield
+Group=socshield
+WorkingDirectory=/opt/soc-shield
+# Store OPENSEARCH_USER / OPENSEARCH_PASSWORD in a root-protected 0600 file (never in git!)
+EnvironmentFile=/etc/soc-shield/opensearch.env
+ExecStart=/opt/soc-shield/.venv/bin/python /opt/soc-shield/deploy/wazuh_to_socshield.py \
+  --opensearch-url https://127.0.0.1:9200 \
+  --index wazuh-alerts-4.x-* \
+  --minutes 15 \
+  --min-high-level 10 \
+  --min-mitre-level 7 \
+  --ca-file /etc/wazuh-indexer/certs/root-ca.pem \
+  --out-dir /var/lib/soc-shield/triage_queue \
+  --min-severity HIGH
+
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/soc-shield/triage_queue

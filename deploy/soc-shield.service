@@ -1,0 +1,26 @@
+[Unit]
+Description=SOC-Shield Local Triage & Anonymization Web Application
+After=network.target
+
+[Service]
+Type=simple
+User=socshield
+Group=socshield
+WorkingDirectory=/opt/soc-shield
+Environment=SOC_SHIELD_HOME=/var/lib/soc-shield
+ExecStart=/opt/soc-shield/.venv/bin/python -m soc_shield.cli serve --host 127.0.0.1 --port 8080
+Restart=on-failure
+RestartSec=5
+
+# Systemd hardening (NIS2 / CIS)
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/soc-shield
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+LockPersonality=true
+
+[Install]
+WantedBy=multi-user.target

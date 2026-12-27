@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "soc-shield"
+version = "1.0.0"
+description = "Local-only deterministic sanitization, leak inspection, and encrypted rehydration CLI for SOC workflows (zero network access)."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "Internal / Restrictive" }
+dependencies = [
+    "cryptography>=42.0",
+]
+
+[project.scripts]
+soc-shield = "soc_shield.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["soc_shield*"]
