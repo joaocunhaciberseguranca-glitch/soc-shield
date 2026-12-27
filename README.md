@@ -1,93 +1,98 @@
-# `soc-shield` — Sanitização Determinística Local para SOC Multi-Agente
+# `soc-shield` — Local Zero-Network Log Pseudonymization & SOC Triage
 
-Ferramenta **100% local (zero acesso à rede, zero GPU)** concebida para proteger dados confidenciais antes de qualquer análise assistida por LLM cloud.
+> **Versão em Português:** [README.pt.md](./README.pt.md) | **Detailed PT Docs:** [MANUAL_UTILIZADOR.md](./MANUAL_UTILIZADOR.md) · [COMPLIANCE.md](./COMPLIANCE.md)
 
-- **Criptografia:** AES-256-GCM com AAD vinculado ao `case_id` + PBKDF2-HMAC-SHA256 (600 000 iterações).
-- **Segredos:** chaves privadas, JWTs, tokens de API e palavras-passe são redigidos de forma **irreversível** (nunca ficam no cofre).
-- **Auditoria:** `audit.jsonl` local encadeado por SHA-256 (sem valores sensíveis).
-- **Compatibilidade:** Python 3.11+ (testado em Python 3.14.5 + `cryptography 50.0.2`), corre instantaneamente em CPU (i5 / 16 GB RAM).
+**`soc-shield`** is an **offline, zero-network, CPU-only** security tool (CLI + hardened local Flask Web UI) designed to help SOC analysts and GRC teams **minimize and pseudonymize sensitive log data** before any external/cloud-assisted LLM analysis — and **rehydrate** findings strictly offline afterward.
 
-> **Recomendação OPSEC:** em produção com logs reais, executa o `soc-shield` diretamente no **PowerShell / Windows Terminal** (e não dentro de um IDE com extensões cloud) e mantém os ficheiros reais fora de pastas sincronizadas (OneDrive/Google Drive).
+> **Honest Compliance Disclaimer:** `soc-shield` supports privacy-by-design and data minimization workflows aligned with **GDPR, NIS 2, ISO/IEC 27001, NIST CSF, and OWASP**. It is **not** a certification tool and does not replace formal legal/DPO review, staging validation, or institutional governance controls.
 
 ---
 
-## Instalação / Execução Rápida (Windows PowerShell)
+## Key Features
 
-A partir da pasta do projeto:
-
-```powershell
-cd C:\soc-shield
-
-# Opcional: instalar em modo editável para ter o comando 'soc-shield' no terminal
-pip install -e . --no-build-isolation --no-deps
-
-# Ou correr diretamente sem instalar:
-python -m soc_shield.cli --help
-```
+- **Strictly Zero-Network Core (`soc_shield/`):** Enforced by automated static AST unit tests. Network-facing Wazuh/OpenSearch sync lives separately in `deploy/wazuh_to_socshield.py`.
+- **Reversible Pseudonymization + Irreversible Secret Redaction:**
+  - Deterministically maps IPs (RFC 5737 / RFC 1918 / RFC 3849), domains, URLs (query strings redacted), emails, Windows/POSIX paths, validated **Portuguese NIF (`mod-11`)**, **IBAN (`mod-97`)**, usernames, hostnames, filenames, and local `custom_terms.txt` entries.
+  - **Irreversibly redacts** private keys, JWTs, API keys, tokens, and password fields (`<REDACTED_SECRET_NN>`) — secrets are **never** written to vaults.
+- **Structure-Aware JSON / NDJSON Mode:** Preserves Wazuh/OpenSearch/DLP JSON schemas (`rule.id`, `rule.level`, `data.*`, `user`, `file`, `destination_path`) and propagates discovered `USER_NN`/`HOST_NN` mappings into free-text fields like `full_log`.
+- **Authenticated Encryption Vaults:** Per-case **`AES-256-GCM`** with **`PBKDF2-HMAC-SHA256` (600,000 iterations)**, AAD bound to `format|case_id`, GDPR retention TTLs, atomic writes, and best-effort purge.
+- **Tamper-Evident Audit Log:** Local `audit.jsonl` hash-chained with **`SHA-256`** containing zero sensitive payloads.
+- **Immediate Local Triage Engine (`triage` & Web UI):** Risk score (`0–100`), severity, MITRE ATT&CK hints, top agents/IPs/users/rules, NIS 2 / GDPR flags, and Sigma YAML drafts.
+- **Risk-Driven Wazuh Rule Generator (`deploy/generate_wazuh_rules.py`):** Converts DeTT&CT / MITRE ATT&CK Navigator layers (`L1` risk & `L6` control gaps — explicitly ignoring `L4` data-source availability) into validated Wazuh XML rules plus a Markdown priority backlog report.
 
 ---
 
-## Fluxo Operacional Completo (Com a Equipa SOC)
-
-### 1. Criar a tua lista local de termos sensíveis (opcional, altamente recomendado)
-```powershell
-python -m soc_shield.cli generate-terms-template --out C:\LocalSOC\custom_terms.txt
-```
-Edita `C:\LocalSOC\custom_terms.txt` com nomes de sistemas críticos, clientes, *hostnames* e regex internas. **Nunca copies este ficheiro para a cloud.**
-
-### 2. Sanitizar o log/incidente localmente (antes de enviar à equipa SOC)
-```powershell
-python -m soc_shield.cli sanitize `
-  --case INC-2026-001 `
-  --in C:\LocalSOC\incident_raw.log `
-  --out C:\LocalSOC\incident_sanitized.log `
-  --terms C:\LocalSOC\custom_terms.txt `
-  --format auto `
-  --retention-days 30 `
-  --strict
-```
-- `--format auto` deteta automaticamente **JSON / NDJSON** (ex.: alertas exportados do **Wazuh / OpenSearch / Elastic**), preservando todas as chaves (`rule.id`, `data.srcip`, `agent.name`), pseudonimizando `user`/`srcuser`/`dstuser` → `USER_NN` e `agent.name`/`hostname` → `HOST_NN`, e redigindo chaves secretas mesmo sem prefixo conhecido.
-- Pede a palavra-passe do cofre no terminal (mín. 12 caracteres, nunca mostrada nem guardada).
-- Com `--strict`, se for detetado qualquer padrão residual (CRITICAL/HIGH/WARNING), **não escreve o ficheiro de saída** e devolve código de erro `2`.
-
-### 3. Rever e inspecionar manualmente
-```powershell
-python -m soc_shield.cli inspect `
-  --in C:\LocalSOC\incident_sanitized.log `
-  --terms C:\LocalSOC\custom_terms.txt
-```
-Lê o ficheiro `incident_sanitized.log` com atenção para garantir que não existem nomes de pessoas/projetos em texto livre antes de colares no chat da equipa SOC.
-
-### 4. Enviar à equipa SOC (esta conversa) e guardar a resposta localmente
-Guarda a resposta (com placeholders `10.255.0.x`, `203.0.113.x`, `dom-01[.]example`, `CUSTOM_TERM_01`, etc.) em `C:\LocalSOC\soc_reply.md`.
-
-### 5. Re-hidratar (restaurar valores reais 100% offline)
-```powershell
-python -m soc_shield.cli rehydrate `
-  --case INC-2026-001 `
-  --in C:\LocalSOC\soc_reply.md `
-  --out C:\LocalSOC\relatorio_final.md
-```
-O relatório final volta a ter os IPs/domínios/hostnames/emails reais **apenas na tua máquina**. Segredos (`<REDACTED_SECRET_01>`) permanecem redigidos.
-
-### 6. Auditoria e Eliminação (RGPD)
-```powershell
-# Listar casos existentes (apenas metadados)
-python -m soc_shield.cli list-cases
-
-# Verificar integridade da cadeia SHA-256 do audit.jsonl
-python -m soc_shield.cli audit-verify
-
-# Sobrescrever e eliminar o cofre no fim do incidente
-python -m soc_shield.cli purge-case --case INC-2026-001 --confirm
-```
-
----
-
-## Executar os Testes Automatizados
+## Quick Start (Python 3.11+)
 
 ```powershell
+# Clone and enter the repository
+git clone https://github.com/joaocunhaciberseguranca-glitch/soc-shield.git
+cd soc-shield
+
+# Create an isolated virtual environment
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+
+# Install minimal runtime dependencies
+pip install cryptography flask
+
+# Run the automated test suite (22/22)
 python -m unittest discover -s tests -v
 ```
 
-Consulta [COMPLIANCE.md](./COMPLIANCE.md) para a matriz completa **RGPD / NIS2 / ISO 27001 / NIST CSF / OWASP**, *threat model* e requisitos obrigatórios antes de produção.
+### Option A — Local Web UI (`127.0.0.1` only)
+```powershell
+python -m soc_shield.cli serve --host 127.0.0.1 --port 8080
+```
+Open `http://127.0.0.1:8080` for 4 tabs: **Immediate Triage**, **Sanitize & Inspect**, **Offline Rehydrate**, and **Vaults & Audit**.
+
+### Option B — CLI Workflow (Synthetic Sample)
+```powershell
+# 1. Generate a local custom terms template (NEVER share or commit this file)
+python -m soc_shield.cli generate-terms-template --out custom_terms.txt
+
+# 2. Sanitize strictly (fails with exit code 2 on any residual finding)
+python -m soc_shield.cli sanitize --case DEMO-01 --in samples\demo_wazuh_alert.json --out demo_sanitized.json --terms samples\demo_terms.txt --format auto --strict
+
+# 3. Inspect sanitized output before sharing externally (ALWAYS review visually too)
+python -m soc_shield.cli inspect --in demo_sanitized.json --terms samples\demo_terms.txt
+
+# 4. Run immediate offline triage + Sigma YAML draft
+python -m soc_shield.cli triage --in samples\demo_wazuh_alert.json --sigma
+
+# 5. Rehydrate offline after analysis (secrets remain redacted)
+python -m soc_shield.cli rehydrate --case DEMO-01 --in demo_sanitized.json --out demo_rehydrated.json
+
+# 6. Verify audit chain & purge closed cases (GDPR)
+python -m soc_shield.cli list-cases
+python -m soc_shield.cli audit-verify
+python -m soc_shield.cli purge-case --case DEMO-01 --confirm
+```
+
+### Option C — Risk-Driven Wazuh XML Rule Generator
+```powershell
+python deploy\generate_wazuh_rules.py --layers path\to\layers.json --out-xml deploy\local_rules_priority.xml --out-report deploy\backlog_prioridades.md
+```
+> **Always validate generated rules in staging** with `/var/ossec/bin/wazuh-analysisd -t` and `/var/ossec/bin/wazuh-logtest` before deploying to production.
+
+---
+
+## Security & Verification Status
+
+Verified locally on the public release copy:
+- **`unittest`:** `22/22` tests passing (includes static AST zero-network check).
+- **`pip-audit`:** `No known vulnerabilities found` (0 CVEs in isolated `.venv`).
+- **`bandit -r soc_shield deploy`:** `0` Low / `0` Medium / `0` High issues (justified `# nosec` annotations for self-validated XML and scheme-checked `http`/`https` `urlopen`).
+- **`ruff check .`:** `All checks passed!`.
+
+See [SECURITY.md](./SECURITY.md) for responsible disclosure instructions.
+
+---
+
+## Operational Security Rules
+1. Never commit `custom_terms.txt`, `layers_*.json`, `*.vault`, `audit.jsonl`, `triage_queue/`, or real logs.
+2. Run `--strict` + `inspect` + **human visual review** before sharing any sanitized text externally.
+3. For multi-user deployments via Docker (`docker compose up -d --build`) or `systemd`, always place `soc-shield` behind an internal reverse proxy with **TLS + institutional SSO/MFA**.
+
+## License
+Released under the [MIT License](./LICENSE).
