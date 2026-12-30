@@ -18,6 +18,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+
 # xml.etree is used ONLY to self-validate XML generated in-process (never untrusted external XML)
 import xml.etree.ElementTree as ET  # nosec B405
 from dataclasses import dataclass
