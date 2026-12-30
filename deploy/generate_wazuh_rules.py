@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Advanced Risk-Driven Wazuh Rule Generator (MITRE ATT&CK / DeTT&CT Layers -> Real Wazuh XML).
 
 Fixes common pitfalls of naive layer-to-XML converters:

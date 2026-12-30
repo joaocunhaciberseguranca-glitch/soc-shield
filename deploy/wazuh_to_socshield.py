@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Internal on-prem bridge: Wazuh / OpenSearch -> soc-shield immediate triage.
 
 SECURITY DESIGN:

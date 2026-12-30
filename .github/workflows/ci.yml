@@ -14,10 +14,10 @@ jobs:
         python-version: ["3.11", "3.12", "3.13"]
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - name: Set up Python ${{ matrix.python-version }}
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: ${{ matrix.python-version }}
 
@@ -28,3 +28,18 @@ jobs:
 
       - name: Run unit tests
         run: python -m unittest discover -s tests -v
+
+      - name: Run Bandit SAST & Ruff Linter
+        if: matrix.python-version == '3.13'
+        run: |
+          pip install bandit ruff
+          python -m bandit -r soc_shield deploy -ll
+          ruff check .
+
+      - name: Run aegis-open White-Box Security Audit (SARIF 2.1.0)
+        if: matrix.python-version == '3.13'
+        uses: joaocunhaciberseguranca-glitch/aegis-open@main
+        with:
+          path: "."
+          fail-on-high: "true"
+          sarif-file: "aegis-code-audit.sarif"
