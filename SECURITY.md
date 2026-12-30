@@ -8,6 +8,11 @@ If you discover a security vulnerability in `soc-shield` (for example, a pseudon
 2. Report it privately using GitHub Security Advisories (**Security → Advisories → Report a vulnerability**) on this repository.
 3. Include a minimal **synthetic** reproduction payload (never real personal data, credentials, or internal IP/domain mappings).
 
+### Response Targets
+- **Initial acknowledgement:** within **72 hours**
+- **Triage & severity assessment:** within **7 days**
+- **Fix & coordinated disclosure:** target `< 14 days` for Critical/High findings
+
 ## Security Design Principles
 
 - **Core package (`soc_shield/`) is strictly zero-network** (enforced by automated AST unit tests).

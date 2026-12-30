@@ -1,6 +1,10 @@
 # `soc-shield` — Local Zero-Network Log Pseudonymization & SOC Triage
 
-> **Versão em Português:** [README.pt.md](./README.pt.md) | **Detailed PT Docs:** [MANUAL_UTILIZADOR.md](./MANUAL_UTILIZADOR.md) · [COMPLIANCE.md](./COMPLIANCE.md)
+[![CI](https://github.com/joaocunhaciberseguranca-glitch/soc-shield/actions/workflows/ci.yml/badge.svg)](https://github.com/joaocunhaciberseguranca-glitch/soc-shield/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
+[![Zero-Network Core](https://img.shields.io/badge/Core-Zero--Network%20AST%20Verified-brightgreen.svg)](#key-features)
+
+> **Versão em Português:** [README.pt.md](./README.pt.md) | **Detailed PT Docs:** [MANUAL_UTILIZADOR.md](./MANUAL_UTILIZADOR.md) · [COMPLIANCE.md](./COMPLIANCE.md) · [SECURITY.md](./SECURITY.md) · [CHANGELOG.md](./CHANGELOG.md) · [CONTRIBUTING.md](./CONTRIBUTING.md)
 
 **`soc-shield`** is an **offline, zero-network, CPU-only** security tool (CLI + hardened local Flask Web UI) designed to help SOC analysts and GRC teams **minimize and pseudonymize sensitive log data** before any external/cloud-assisted LLM analysis — and **rehydrate** findings strictly offline afterward.
 
