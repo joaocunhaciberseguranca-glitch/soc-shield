@@ -98,7 +98,7 @@ See [SECURITY.md](./SECURITY.md) for responsible disclosure instructions.
 `soc-shield` serves as the **privacy-preserving pseudonymization & AES-GCM vault layer** alongside:
 - **[aegis-open](https://github.com/joaocunhaciberseguranca-glitch/aegis-open)** — Offline host auditor, RBVM, SHA-256 FIM, volatile memory hunter, behavioral NDR, GRC dossier, and defensive MCP server (automatically audits this repository in CI via GitHub Actions).
 - **[endpoint-usb-dlp](https://github.com/joaocunhaciberseguranca-glitch/endpoint-usb-dlp)** & **[sysmon-wazuh-lab](https://github.com/joaocunhaciberseguranca-glitch/sysmon-wazuh-lab)** — Endpoint telemetry sources whose NDJSON/Wazuh logs can be pseudonymized offline with `soc-shield` before external AI review.
-- **[fortigate-ioc-portal](https://github.com/joaocunhaciberseguranca-glitch/fortigate-ioc-portal)** — Hardened human-in-the-loop firewall IoC blocking portal.
+- **[aegis-ioc-portal](https://github.com/joaocunhaciberseguranca-glitch/aegis-ioc-portal)** — Hardened human-in-the-loop firewall IoC blocking portal (FortiGate® connector).
 
 ## License
 Released under the [MIT License](./LICENSE).
