@@ -1,6 +1,7 @@
 # `soc-shield` — Local Zero-Network Log Pseudonymization & SOC Triage
 
 [![CI](https://github.com/joaocunhaciberseguranca-glitch/soc-shield/actions/workflows/ci.yml/badge.svg)](https://github.com/joaocunhaciberseguranca-glitch/soc-shield/actions/workflows/ci.yml)
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/19096/badge)](https://www.bestpractices.dev/projects/19096)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 [![Zero-Network Core](https://img.shields.io/badge/Core-Zero--Network%20AST%20Verified-brightgreen.svg)](#key-features)
 
