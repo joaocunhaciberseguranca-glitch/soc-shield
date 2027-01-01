@@ -26,14 +26,16 @@ from .sanitizer import Sanitizer, rehydrate_text
 from .triage import analyze_immediate
 from .vault import (
     DEFAULT_RETENTION_DAYS,
+    VaultAuthError,
     VaultData,
     VaultError,
+    VaultValidationError,
     default_vault_dir,
     list_cases,
     load_vault,
     purge_case,
     save_vault,
-    vault_path_for,
+    vault_exists,
 )
 
 MAX_PAYLOAD_BYTES = 16 * 1024 * 1024  # 16 MB safety cap
@@ -555,8 +557,7 @@ def create_app(base_dir: Path | None = None, *, disable_csrf_for_tests: bool = F
 
         terms_path = _load_terms_from_text(body.get("custom_terms"))
         try:
-            vpath = vault_path_for(case_id, vault_root)
-            vault = VaultData.new(case_id, retention_days=retention_days) if not vpath.exists() else load_vault(case_id, password, vault_root)
+            vault = VaultData.new(case_id, retention_days=retention_days) if not vault_exists(case_id, vault_root) else load_vault(case_id, password, vault_root)
             sanitizer = Sanitizer(vault, custom_terms_path=terms_path)
             actual_fmt = detect_json_format(text) if fmt == "auto" else fmt
             if actual_fmt in ("json", "ndjson"):
@@ -595,10 +596,14 @@ def create_app(base_dir: Path | None = None, *, disable_csrf_for_tests: bool = F
                 "reversible_replacements": stats.reversible_replacements,
                 "inspection": report.to_dict(),
             }), 200
-        except json.JSONDecodeError as exc:
-            return jsonify({"error": f"Invalid JSON/NDJSON input: {exc}"}), 400
-        except VaultError as exc:
-            return jsonify({"error": str(exc)}), 400
+        except json.JSONDecodeError:
+            return jsonify({"error": "Invalid JSON/NDJSON input syntax."}), 400
+        except VaultAuthError:
+            return jsonify({"error": "Vault decryption failed: wrong password, corrupted vault, or case ID mismatch."}), 400
+        except VaultValidationError:
+            return jsonify({"error": "Invalid case ID, weak password (minimum 12 characters), or expired vault retention."}), 400
+        except VaultError:
+            return jsonify({"error": "Vault operation failed. Verify case ID and vault state."}), 400
         finally:
             if terms_path and terms_path.exists():
                 terms_path.unlink(missing_ok=True)
@@ -626,10 +631,14 @@ def create_app(base_dir: Path | None = None, *, disable_csrf_for_tests: bool = F
                 {"format": actual_fmt, "restored_count": count, "output_sha256": _sha256_text(restored)},
             )
             return jsonify({"restored_text": restored, "restored_count": count, "format": actual_fmt}), 200
-        except json.JSONDecodeError as exc:
-            return jsonify({"error": f"Invalid JSON/NDJSON input: {exc}"}), 400
-        except VaultError as exc:
-            return jsonify({"error": str(exc)}), 400
+        except json.JSONDecodeError:
+            return jsonify({"error": "Invalid JSON/NDJSON input syntax."}), 400
+        except VaultAuthError:
+            return jsonify({"error": "Vault decryption failed: wrong password, corrupted vault, or case ID mismatch."}), 400
+        except VaultValidationError:
+            return jsonify({"error": "Invalid case ID or expired vault retention."}), 400
+        except VaultError:
+            return jsonify({"error": "Vault load failed. Verify case ID and password."}), 400
 
     @app.get("/api/cases")
     def api_cases() -> Response:
@@ -645,12 +654,14 @@ def create_app(base_dir: Path | None = None, *, disable_csrf_for_tests: bool = F
             return jsonify({"error": "Confirmation flag required."}), 400
         try:
             removed = purge_case(case_id, vault_root)
-        except VaultError as exc:
-            return jsonify({"error": str(exc)}), 400
+        except VaultValidationError:
+            return jsonify({"error": "Invalid case ID."}), 400
+        except VaultError:
+            return jsonify({"error": "Unable to purge vault."}), 400
         append_audit_event(audit_path, "web_purge", case_id, "OK" if removed else "NOT_FOUND", {})
         if not removed:
-            return jsonify({"error": f"Case '{case_id}' not found."}), 404
-        return jsonify({"message": f"Vault '{case_id}' overwritten and deleted."}), 200
+            return jsonify({"error": "Requested case not found."}), 404
+        return jsonify({"message": "Vault overwritten and deleted."}), 200
 
     @app.get("/api/audit/verify")
     def api_audit_verify() -> Response:

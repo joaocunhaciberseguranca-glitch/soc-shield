@@ -119,8 +119,8 @@ class Sanitizer:
         out = text
 
         # 1. Irreversible secrets first (never persisted in vault)
-        out = pat.PEM_PRIVATE_KEY_RE.sub(
-            lambda _m: self._next_secret_tag("PRIVATE_KEY", stats), out
+        out = pat.redact_pem_private_keys(
+            out, lambda: self._next_secret_tag("PRIVATE_KEY", stats)
         )
         out = pat.JWT_RE.sub(
             lambda _m: self._next_secret_tag("JWT", stats), out

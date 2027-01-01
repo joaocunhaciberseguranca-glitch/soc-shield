@@ -160,12 +160,20 @@ class VaultData:
 def vault_path_for(case_id: str, base_dir: Path | None = None) -> Path:
     safe_id = validate_case_id(case_id)
     root = (base_dir or default_vault_dir()).resolve()
-    candidate = (root / "vaults" / f"{safe_id}.vault.json").resolve()
-    # Defense-in-depth containment check against symlink/traversal escapes.
-    vaults_root = (root / "vaults").resolve()
-    if vaults_root not in candidate.parents:
+    vaults_root_str = os.path.normpath(str((root / "vaults").resolve()))
+    fullpath = os.path.normpath(os.path.join(vaults_root_str, f"{safe_id}.vault.json"))
+    # Canonical normpath + prefix containment check against traversal/symlink escapes.
+    if not fullpath.startswith(vaults_root_str + os.sep):
+        raise VaultValidationError("Resolved vault path escapes vaults directory.")
+    candidate = Path(fullpath).resolve()
+    if Path(vaults_root_str) not in candidate.parents:
         raise VaultValidationError("Resolved vault path escapes vaults directory.")
     return candidate
+
+
+def vault_exists(case_id: str, base_dir: Path | None = None) -> bool:
+    """Return True if a validated vault file already exists for case_id."""
+    return vault_path_for(case_id, base_dir).exists()
 
 
 def save_vault(

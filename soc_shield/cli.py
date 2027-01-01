@@ -52,13 +52,18 @@ def _read_input(path_str: str | None) -> str:
     return Path(path_str).read_text(encoding="utf-8")
 
 
-def _write_output(text: str, path_str: str | None) -> None:
+def _write_output(text: str, path_str: str | None, *, restrict_perms: bool = False) -> None:
     if path_str is None or path_str == "-":
         sys.stdout.write(text)
         return
     out_path = Path(path_str)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(text, encoding="utf-8", newline="\n")
+    if restrict_perms and os.name == "posix":
+        try:
+            out_path.chmod(0o600)
+        except OSError:
+            return
 
 
 def _sha256_text(text: str) -> str:
@@ -203,7 +208,7 @@ def _cmd_rehydrate(args: argparse.Namespace) -> int:
             return 1
     else:
         restored, count = rehydrate_text(text, vault)
-    _write_output(restored, args.output)
+    _write_output(restored, args.output, restrict_perms=True)
 
     if not args.no_audit:
         append_audit_event(

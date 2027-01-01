@@ -9,13 +9,49 @@ from __future__ import annotations
 
 import ipaddress
 import re
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from pathlib import Path
 
 # --- Irreversible secret patterns (NEVER stored in vault) ---
+# Strictly bounded non-overlapping PEM matcher (linear time, ReDoS-safe)
 PEM_PRIVATE_KEY_RE = re.compile(
-    r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z0-9 ]*PRIVATE KEY-----"
+    r"-----BEGIN [A-Z0-9 ]{0,32}PRIVATE KEY-----[^-]{1,16384}-----END [A-Z0-9 ]{0,32}PRIVATE KEY-----"
 )
+
+
+def redact_pem_private_keys(text: str, next_tag: Callable[[], str]) -> str:
+    """Linear-time O(n) PEM private key block redactor (zero regex backtracking)."""
+    begin_prefix = "-----BEGIN "
+    key_suffix = "PRIVATE KEY-----"
+    end_prefix = "-----END "
+    out: list[str] = []
+    pos = 0
+    n = len(text)
+    while pos < n:
+        start = text.find(begin_prefix, pos)
+        if start == -1:
+            out.append(text[pos:])
+            break
+        header_end = text.find(key_suffix, start + len(begin_prefix), start + len(begin_prefix) + 48)
+        if header_end == -1:
+            out.append(text[pos : start + len(begin_prefix)])
+            pos = start + len(begin_prefix)
+            continue
+        body_start = header_end + len(key_suffix)
+        end_start = text.find(end_prefix, body_start, body_start + 32768)
+        if end_start == -1:
+            out.append(text[pos : body_start])
+            pos = body_start
+            continue
+        end_finish = text.find(key_suffix, end_start + len(end_prefix), end_start + len(end_prefix) + 48)
+        if end_finish == -1:
+            out.append(text[pos : body_start])
+            pos = body_start
+            continue
+        out.append(text[pos:start])
+        out.append(next_tag())
+        pos = end_finish + len(key_suffix)
+    return "".join(out)
 
 JWT_RE = re.compile(
     r"\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b"
@@ -59,9 +95,9 @@ IBAN_RE = re.compile(
     r"\b[A-Z]{2}\d{2}(?:[ ]?[A-Z0-9]){11,30}\b"
 )
 
-# Portuguese NIF: 9 digits (optionally labeled or standalone when valid check digit)
+# Portuguese NIF: 9 digits (bounded non-overlapping separator prevents polynomial backtracking)
 PT_NIF_LABELED_RE = re.compile(
-    r"(?i)(\b(?:nif|nipc|contribuinte|tax[_ -]?id)\s*[:=#]?\s*)(\d{9})\b"
+    r"(?i)(\b(?:nif|nipc|contribuinte|tax[_ -]?id)(?:\s{0,4}[:=#]\s{0,4}|\s{1,4}))(\d{9})\b"
 )
 
 # Portuguese phone numbers (+351 / 00351)
