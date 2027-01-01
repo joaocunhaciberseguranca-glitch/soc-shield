@@ -117,8 +117,8 @@ def verify_audit_chain(audit_path: Path) -> tuple[bool, int, str]:
                 continue
             try:
                 record = json.loads(stripped)
-            except json.JSONDecodeError as exc:
-                return False, count, f"Line {line_no}: invalid JSON ({exc})."
+            except json.JSONDecodeError:
+                return False, count, f"Line {line_no}: invalid JSON entry."
 
             recorded_prev = record.get("prev_hash")
             recorded_hash = record.get("entry_hash")
